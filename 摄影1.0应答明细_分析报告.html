@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>摄影1.0应答明细 - 数据分析报告</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f5f7; color: #1d1d1f; padding: 24px; line-height: 1.6; }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.5px; }
+  .subtitle { font-size: 13px; color: #86868b; margin-bottom: 28px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+  .card { background: #fff; border-radius: 12px; padding: 18px 16px; border: 1px solid #e5e5e7; }
+  .card .label { font-size: 12px; color: #86868b; margin-bottom: 6px; letter-spacing: 0.5px; }
+  .card .value { font-size: 30px; font-weight: 700; }
+  .card .sub { font-size: 11px; margin-top: 4px; font-weight: 500; }
+  .card.purple { border-color: #D5D2F8; } .card.purple .value { color: #3C3489; } .card.purple .sub { color: #534AB7; }
+  .card.coral { border-color: #F0C5B3; } .card.coral .value { color: #712B13; } .card.coral .sub { color: #993C1D; }
+  .card.red { border-color: #F0A0A0; } .card.red .value { color: #A32D2D; } .card.red .sub { color: #A32D2D; }
+  .card.green { border-color: #B5DDA0; } .card.green .value { color: #27500A; } .card.green .sub { color: #3B6D11; }
+  .section { background: #fff; border-radius: 14px; padding: 24px; margin-bottom: 22px; border: 1px solid #e5e5e7; }
+  .section h2 { font-size: 17px; font-weight: 700; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid #f0f0f2; display: flex; align-items: center; gap: 8px; }
+  .section h3 { font-size: 14px; font-weight: 600; margin: 20px 0 10px; color: #3C3489; }
+  .section h3 .badge { display: inline-block; font-size: 11px; background: #EEEDFE; color: #534AB7; padding: 2px 8px; border-radius: 10px; font-weight: 500; margin-left: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; background: #f8f8fa; font-weight: 600; font-size: 11px; color: #86868b; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #e5e5e7; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f0f0f2; vertical-align: top; }
+  tr:hover { background: #fafbfc; }
+  .rank { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; font-size: 11px; font-weight: 700; }
+  .rank.gold { background: #FFD700; color: #7A6200; }
+  .rank.silver { background: #D1D5DB; color: #4B5563; }
+  .rank.bronze { background: #E5C07B; color: #6B4F1D; }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .tag.ai { background: #EEEDFE; color: #3C3489; }
+  .tag.human { background: #FAECE7; color: #712B13; }
+  .tag.empty { background: #FCEBEB; color: #A32D2D; }
+  .tag.warn { background: #FFF3E0; color: #E65100; }
+  .tag.ok { background: #E8F5E9; color: #2E7D32; }
+  .callout { padding: 14px 18px; border-radius: 10px; margin: 16px 0; font-size: 13px; line-height: 1.7; }
+  .callout.red { background: #FFF5F5; border-left: 4px solid #E24B4A; color: #712B13; }
+  .callout.amber { background: #FFFBF0; border-left: 4px solid #EF9F27; color: #633806; }
+  .callout.green { background: #F0FAF0; border-left: 4px solid #0F6E56; color: #04342C; }
+  .callout strong { color: inherit; }
+  .pair-card { background: #f8f8fa; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; border: 1px solid #e8e8eb; }
+  .pair-card .pair-input { font-size: 13px; font-weight: 600; color: #1d1d1f; margin-bottom: 8px; }
+  .pair-card .pair-input .freq { font-size: 11px; font-weight: 500; color: #86868b; margin-left: 6px; }
+  .pair-card .pair-output { font-size: 12px; color: #444; line-height: 1.6; background: #fff; padding: 10px 12px; border-radius: 8px; border: 1px solid #eee; white-space: pre-wrap; word-break: break-all; }
+  .quality-good { border-left: 3px solid #4CAF50; }
+  .quality-ok { border-left: 3px solid #FF9800; }
+  .quality-bad { border-left: 3px solid #F44336; }
+  .quality-label { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; margin-left: 8px; }
+  .quality-label.good { background: #E8F5E9; color: #2E7D32; }
+  .quality-label.ok { background: #FFF3E0; color: #E65100; }
+  .quality-label.bad { background: #FFEBEE; color: #C62828; }
+  .copy-btn { background: #EEEDFE; color: #3C3489; border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; margin-left: 6px; font-weight: 500; }
+  .copy-btn:hover { background: #AFA9EC; color: #fff; }
+  .suggestion { display: flex; gap: 12px; margin-bottom: 12px; padding: 16px; background: #f8f8fa; border-radius: 10px; }
+  .suggestion .num { width: 28px; height: 28px; border-radius: 50%; background: #3C3489; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .suggestion .text { flex: 1; }
+  .suggestion .text .title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .suggestion .text .desc { font-size: 12px; color: #666; line-height: 1.6; }
+  .nav { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,0.92); backdrop-filter: blur(10px); padding: 12px 0; margin-bottom: 8px; border-bottom: 1px solid #e5e5e7; }
+  .nav a { display: inline-block; margin-right: 16px; font-size: 12px; color: #534AB7; text-decoration: none; font-weight: 500; padding: 4px 0; }
+  .nav a:hover { color: #3C3489; border-bottom: 2px solid #3C3489; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>摄影1.0应答明细 - 数据分析报告</h1>
+<p class="subtitle">数据日期：2026-05-26 | 分析维度：触发统计 / 空输出诊断 / AI回复质量 / 人工介入意图</p>
+
+<div class="nav">
+  <a href="#s1">一、触发总览</a>
+  <a href="#s2">二、空输出诊断</a>
+  <a href="#s3">三、AI回复质量</a>
+  <a href="#s4">四、人工介入</a>
+  <a href="#s5">五、优化建议</a>
+</div>
+
+<!-- 核心指标 -->
+<div class="cards">
+  <div class="card">
+    <div class="label">总触发条数</div>
+    <div class="value">9,493</div>
+  </div>
+  <div class="card purple">
+    <div class="label">AI接管条数</div>
+    <div class="value">8,835</div>
+    <div class="sub">占比 93.07%</div>
+  </div>
+  <div class="card coral">
+    <div class="label">人工介入条数</div>
+    <div class="value">658</div>
+    <div class="sub">占比 6.93%</div>
+  </div>
+  <div class="card green">
+    <div class="label">AI有效应答条数</div>
+    <div class="value">3,783</div>
+    <div class="sub">实际有效接管率 39.8%</div>
+  </div>
+</div>
+<div class="cards">
+  <div class="card red" style="grid-column: span 4;">
+    <div class="label">AI接管输出为空</div>
+    <div class="value" style="display:inline; margin-right: 16px;">5,052</div>
+    <div class="sub" style="display:inline;">涉及 39 个账号，占AI接管 57.2%</div>
+  </div>
+</div>
+
+<!-- 一、触发统计 -->
+<div class="section" id="s1">
+  <h2>一、触发统计总览</h2>
+  <table>
+    <tr><th>指标</th><th>条数</th><th>占比</th><th>说明</th></tr>
+    <tr><td><span class="tag ai">AI接管（含空输出）</span></td><td>8,835</td><td>93.07%</td><td>标记为AI接管的所有对话</td></tr>
+    <tr><td><span class="tag ai">AI接管（有效应答）</span></td><td>3,783</td><td>39.86%</td><td>AI实际输出了回复内容</td></tr>
+    <tr><td><span class="tag empty">AI接管（输出为空）</span></td><td>5,052</td><td>53.21%</td><td>AI接管但未输出任何内容</td></tr>
+    <tr><td><span class="tag human">人工介入</span></td><td>658</td><td>6.93%</td><td>转接人工处理</td></tr>
+    <tr style="font-weight:600; background:#f8f8fa"><td>合计</td><td>9,493</td><td>100%</td><td></td></tr>
+  </table>
+  <div class="callout amber">
+    <strong>核心发现：</strong>虽然AI接管标注率高达93%，但实际有效应答率仅为39.8%。超过一半（5,052条）被AI"接管"的用户未收到任何回复，这意味着57.2%的AI接管实际上是无效的。
+  </div>
+</div>
+
+<!-- 二、AI接管但输出为空 -->
+<div class="section" id="s2">
+  <h2>二、AI接管但输出为空 —— 问题诊断</h2>
+
+  <h3>2.1 空输出账号分布 <span class="badge">39个账号 / 5,052条</span></h3>
+  <table>
+    <tr><th>#</th><th>账号</th><th>空输出条数</th><th>严重程度</th></tr>
+    <tr><td><span class="rank gold">1</span></td><td>XingQuDao-XiaoTingLaoShi3</td><td>457</td><td><span class="tag empty">严重</span></td></tr>
+    <tr><td><span class="rank silver">2</span></td><td>XingQuDao-XiaoYeLaoShi01</td><td>426</td><td><span class="tag empty">严重</span></td></tr>
+    <tr><td><span class="rank bronze">3</span></td><td>XingQuDao-LuLuLaoShi2</td><td>422</td><td><span class="tag empty">严重</span></td></tr>
+    <tr><td>4</td><td>XingQuDao-YinYinLaoShi2</td><td>424</td><td><span class="tag empty">严重</span></td></tr>
+    <tr><td>5</td><td>XingQuDao-XiaoWangLaoShi</td><td>419</td><td><span class="tag empty">严重</span></td></tr>
+    <tr><td>6</td><td>XingQuDao-XiaoMingLaoShi</td><td>256</td><td><span class="tag warn">中等</span></td></tr>
+    <tr><td>7</td><td>YuGaZhuJiao-XiaoTian</td><td>174</td><td><span class="tag warn">中等</span></td></tr>
+    <tr><td>8</td><td>XingQuDao-XiaoHuangLaoShi</td><td>138</td><td><span class="tag warn">中等</span></td></tr>
+    <tr><td>9</td><td>XingQuDao-XiaoQingLaoShi1</td><td>135</td><td><span class="tag warn">中等</span></td></tr>
+    <tr><td>10</td><td>XingQuDao-BeiBeiLaoShi1</td><td>135</td><td><span class="tag warn">中等</span></td></tr>
+    <tr><td>11</td><td>XingQuDao-LianLianLaoShi1</td><td>122</td><td><span class="tag warn">中等</span></td></tr>
+    <tr><td>12</td><td>YuGaZhuJiao-XiaoZhi</td><td>122</td><td><span class="tag warn">中等</span></td></tr>
+    <tr><td>13</td><td>SheYingZhuJiao-XiaoMeiLaoShi</td><td>115</td><td><span class="tag warn">中等</span></td></tr>
+    <tr><td>14</td><td>XingQuDao-KaKaLaoShi1</td><td>85</td><td>-</td></tr>
+    <tr><td>15</td><td>XingQuDao-XiaoFuLaoShi</td><td>81</td><td>-</td></tr>
+  </table>
+
+  <h3>2.2 空输出时的高频用户输入 <span class="badge">哪些输入进入了AI但没得到回复？</span></h3>
+  <table>
+    <tr><th>#</th><th>频次</th><th>用户输入</th><th>问题分析</th></tr>
+    <tr><td><span class="rank gold">1</span></td><td>337</td><td>（空输入/系统触发）</td><td>系统自动触发但AI无应答，可能是开场/定时消息</td></tr>
+    <tr><td><span class="rank silver">2</span></td><td>316</td><td>已领取</td><td><span class="tag warn">严重</span> 用户主动反馈已领取，AI应回复引导下一步但无响应</td></tr>
+    <tr><td><span class="rank bronze">3</span></td><td>266</td><td>谢谢</td><td>用户感谢，AI可选择性回复，但高频无响应影响体验</td></tr>
+    <tr><td>4</td><td>155</td><td>[握手]</td><td>用户发表情，AI无响应</td></tr>
+    <tr><td>5</td><td>140</td><td>[玫瑰]</td><td>用户发表情，AI无响应</td></tr>
+    <tr><td>6</td><td>121</td><td>[微笑]</td><td>用户发表情，AI无响应</td></tr>
+    <tr><td>7</td><td>117</td><td>资料</td><td><span class="tag empty">严重</span> 核心转化意图，AI必须回复！</td></tr>
+    <tr><td>8</td><td>102</td><td>好的</td><td>用户确认，AI应引导下一步</td></tr>
+    <tr><td>9</td><td>81</td><td>[OK]</td><td>用户确认，AI无响应</td></tr>
+    <tr><td>10</td><td>78</td><td>领资料</td><td><span class="tag empty">严重</span> 核心转化意图，AI必须回复！</td></tr>
+    <tr><td>11</td><td>76</td><td>笔记</td><td><span class="tag empty">严重</span> 核心转化意图，AI必须回复！</td></tr>
+    <tr><td>12</td><td>69</td><td>你好</td><td>用户打招呼，AI应回应</td></tr>
+    <tr><td>13</td><td>64</td><td>谢谢老师</td><td>用户感谢，AI应回应</td></tr>
+    <tr><td>14</td><td>60</td><td>[抱拳]</td><td>用户发表情</td></tr>
+    <tr><td>15</td><td>37</td><td>老师好</td><td>用户打招呼，AI应回应</td></tr>
+    <tr><td>16</td><td>34</td><td>谢谢！</td><td>用户感谢</td></tr>
+    <tr><td>17</td><td>25</td><td>收到</td><td>用户确认收到</td></tr>
+    <tr><td>18</td><td>25</td><td>领笔记</td><td><span class="tag empty">严重</span> 核心转化意图！</td></tr>
+    <tr><td>19</td><td>18</td><td>领取资料</td><td><span class="tag empty">严重</span> 核心转化意图！</td></tr>
+    <tr><td>20</td><td>18</td><td>己领取</td><td>用户反馈已领取（同"已领取"）</td></tr>
+  </table>
+
+  <div class="callout red">
+    <strong>关键问题：</strong>"资料""领资料""笔记""领笔记""领取资料"这5个高转化意图关键词在AI接管时共产生了<strong>314条空输出</strong>。这些是核心转化场景，用户明确表达了领取资料的意图，但AI未做任何回复，直接造成了转化损失。<br><br>
+    <strong>问题根因推测：</strong><br>
+    1. 部分账号的AI工作流配置异常（39个账号中6个超过400条空输出）<br>
+    2. "已领取""谢谢"等后置动作未配置应答规则<br>
+    3. 可能存在意图识别超时或API调用失败后的静默处理
+  </div>
+</div>
+
+<!-- 三、AI接管有效应答内容 -->
+<div class="section" id="s3">
+  <h2>三、AI接管有效应答 —— 回复质量检查</h2>
+
+  <h3>3.1 高频AI应答内容 TOP10 <span class="badge">3,783条 / 3,568种</span></h3>
+  <div class="callout amber">
+    <strong>应答分散度极高：</strong>3,783条输出中有3,568种不同内容（94.4%不重复），说明AI几乎没有使用固定模板，每次生成都是新话术。TOP1仅46次（1.2%）。
+  </div>
+  <table>
+    <tr><th>#</th><th>频次</th><th>应答内容摘要</th></tr>
+    <tr><td><span class="rank gold">1</span></td><td>46次</td><td>发送笔记链接 + 引导领取5天课程 + 添加班主任（笔记链接: t.qianliao.tv）</td></tr>
+    <tr><td><span class="rank silver">2</span></td><td>18次</td><td>同上，措辞微调版</td></tr>
+    <tr><td><span class="rank bronze">3</span></td><td>12次</td><td>同上，措辞微调版</td></tr>
+    <tr><td>4</td><td>9次</td><td>"你好呀！今天过得咋样，有没有遇到啥好玩的事儿？"</td></tr>
+    <tr><td>5</td><td>9次</td><td>"你好呀！今天过得咋样？有啥新鲜事儿和我分享不??"</td></tr>
+    <tr><td>6</td><td>7次</td><td>"你好呀！今天过得咋样？有啥新鲜事儿跟我分享不??"</td></tr>
+    <tr><td>7</td><td>7次</td><td>发送笔记链接 + 引导领取5天课程（课程链接: SOYdfwxh）</td></tr>
+    <tr><td>8</td><td>7次</td><td>"你好呀！今天过得咋样？[!下一条] 有没有遇到啥好玩的事儿??"</td></tr>
+    <tr><td>9</td><td>6次</td><td>"你好呀！今天过得咋样？[!下一条] 有啥摄影方面的事儿都能跟我说说??"</td></tr>
+    <tr><td>10</td><td>5次</td><td>"你好呀！有啥想聊的，尽管跟我说??"</td></tr>
+  </table>
+
+  <h3>3.2 高频用户输入 → AI应答样例 <span class="badge">同一输入下AI的不同回复</span></h3>
+  <div class="callout amber">
+    <strong>检查方法：</strong>以下展示每个高频用户输入下，AI的不同应答样例。重点关注：<br>
+    1. 信息准确性（链接是否正确、话术是否准确）<br>
+    2. 引导完整性（是否包含笔记链接 + 课程链接 + 班主任引导三要素）<br>
+    3. 风格一致性（是否有人设感，称呼是否合理）
+  </div>
+
+  <div class="pair-card quality-good">
+    <div class="pair-input">
+      输入："资料" <span class="freq">277次触发AI</span>
+      <span class="quality-label good">合格</span>
+    </div>
+    <div class="pair-output" id="q1">应答样例1：
+明白了，同学是想领取摄影资料对吗？这是《手机摄影笔记》链接，点击即可查看：https://t.qianliao.tv/SOYadrkw，记得收藏好哦~
+[!下一条]
+领取课程后添加班主任，每节课结束还能收到更多摄影笔记和名师干货视频，学习资源很丰富的。
+[!下一条]
+学习完记得告诉我感受呀，期待你的进步！
+
+应答样例2：
+姐姐，这是【手机摄影学习笔记】哈，点击链接领取：https://t.qianliao.tv/SOYadrkw
+[!下一条]
+记得领取5天手机摄影视频课程，添加班主任后认真学习，每节课后都有摄影电子福利哦，还能学构图、光影这些实用技巧～
+[!下一条]
+学习完告诉我感受哈，期待您的进步~
+
+应答样例3：
+《手机摄影笔记》链接在这里，点击收藏好方便查看哦~??https://t.qianliao.tv/SOYadrkw
+[!下一条]
+记得添加班主任，每节课后还有更多摄影干货视频和笔记发你。
+[!下一条]
+学习时遇到问题随时告诉我，期待你的进步呀同学！</div>
+  </div>
+
+  <div class="pair-card quality-good">
+    <div class="pair-input">
+      输入："领资料" <span class="freq">197次触发AI</span>
+      <span class="quality-label good">合格</span>
+    </div>
+    <div class="pair-output" id="q2">应答样例1：
+这是【手机摄影学习笔记】哈，点击链接领取：https://t.qianliao.tv/SOYadrkw
+[!下一条]
+也记得领取5天手机摄影课程，点击链接：https://s.xingqudao.net/SOYdfwxh，添加班主任认真学习，每节课后都有摄影电子福利
+[!下一条]
+学习完体验课后告诉我感受，加油！
+
+应答样例2：
+同学，这是【手机摄影学习笔记】哈，点击链接领取：https://t.qianliao.tv/SOYadrkw
+[!下一条]
+记得领取5天手机摄影视频课程，添加班主任后认真学习，每节课结束都有摄影电子福利，还能学构图、光影等技巧。
+[!下一条]
+学习完告诉我感受，加油！</div>
+  </div>
+
+  <div class="pair-card quality-ok">
+    <div class="pair-input">
+      输入："你好" <span class="freq">191次触发AI</span>
+      <span class="quality-label ok">待优化</span>
+    </div>
+    <div class="pair-output" id="q3">应答样例1：
+你好呀！今天过得咋样？有啥新鲜事儿不??
+
+应答样例2：
+你好呀！今天过得咋样？有啥新鲜事儿和我分享不??
+
+应答样例3：
+你好呀！今天周四啦，希望你这一天顺顺当当的??
+
+应答样例4：
+你好呀！欢迎来找我聊天
+[!下一条]
+之后有啥摄影方面的事儿，都能跟我说说。
+
+应答样例5：
+你好呀！之前给您介绍的摄影体验营和学习笔记，您有兴趣不？
+[!下一条]
+点击链接就能领取课程啦??</div>
+    <div style="font-size:11px;color:#E65100;margin-top:6px;padding:0 4px;">问题：打招呼场景回复过于随意，缺少课程引导。部分回复仅为寒暄，未推进转化目标。建议统一加入课程/笔记引导话术。</div>
+  </div>
+
+  <div class="pair-card quality-good">
+    <div class="pair-input">
+      输入："笔记" <span class="freq">107次触发AI</span>
+      <span class="quality-label good">合格</span>
+    </div>
+    <div class="pair-output" id="q4">应答样例1：
+姐姐需要笔记是吧，之前发的《手机摄影笔记》链接在这里：??https://t.qianliao.tv/SOYadrkw，记得收藏好方便查看哦~
+[!下一条]
+领取后添加班班老师，每节课结束还能收到其他摄影笔记和名师干货视频呢，跟着课程练习出好作品~
+
+应答样例2：
+明白了同学，你是想领取手机摄影学习笔记吧~
+[!下一条]
+这是【手机摄影学习笔记】的领取链接：https://s.xingqudao.net/SOYdCQ2o，激活后班主任会直接发送给你。记得领取咱们5天手机摄影视频课程哦~</div>
+  </div>
+
+  <div class="pair-card quality-ok">
+    <div class="pair-input">
+      输入："老师好" <span class="freq">104次触发AI</span>
+      <span class="quality-label ok">待优化</span>
+    </div>
+    <div class="pair-output" id="q5">应答样例1：
+你好呀！有什么想聊的，或者摄影方面的问题，都能跟我说哈??。
+
+应答样例2：
+你好呀！欢迎来找我聊天
+[!下一条]
+之后有啥摄影方面的事儿，都能跟我说说。
+
+应答样例3：
+老师好呀！你也可以叫我朋友，之后咱们一起好好学摄影～
+[!下一条]
+有啥问题都能跟我说??
+
+应答样例4：
+老师好呀！欢迎你来体验摄影课程
+[!下一条]
+你可以点击链接激活课程，回复【资料】领配套资料，
+[!下一条]
+有啥问题都能问我。</div>
+    <div style="font-size:11px;color:#E65100;margin-top:6px;padding:0 4px;">问题：样例4是较好的模板（有课程引导+资料引导），但大部分回复仅寒暄。建议统一添加课程/笔记引导。</div>
+  </div>
+
+  <div class="pair-card quality-good">
+    <div class="pair-input">
+      输入："您好" <span class="freq">32次触发AI</span>
+      <span class="quality-label ok">待优化</span>
+    </div>
+    <div class="pair-output" id="q6">应答样例1：
+您好呀！今天过得咋样？有啥新鲜事儿不??
+
+应答样例2：
+您好呀！之前给您介绍的《五天手机摄影体验营》和学习笔记，您有兴趣不？
+[!下一条]
+点击链接就能领取课程啦??
+
+应答样例3：
+您好呀！今天周六，希望你能好好放松放松??。</div>
+    <div style="font-size:11px;color:#E65100;margin-top:6px;padding:0 4px;">问题：部分回复未推进转化。样例2是较好模板。</div>
+  </div>
+
+  <div class="pair-card quality-good">
+    <div class="pair-input">
+      输入："领取笔记" <span class="freq">15次触发AI</span>
+      <span class="quality-label good">合格</span>
+    </div>
+    <div class="pair-output" id="q7">应答样例1：
+这是【手机摄影学习笔记】哈，点击链接领取：https://t.qianliao.tv/SOYadrkw
+[!下一条]
+也记得领取5天手机摄影课程，点击 https://s.xingqudao.net/SOYdfwxh 添加班主任，每节课后有电子福利。
+[!下一条]
+学习后告诉我感受，加油！
+
+应答样例2：
+姐姐想要领取学习笔记呀，这就给您安排~
+这是【手机摄影学习笔记】哈，点击这个链接领取：https://t.qianliao.tv/SOYadrkw。
+[!下一条]
+也记得领取咱们5天手机摄影视频课程哈，添加班主任认真学习5天课程，每节课后都有摄影电子福利，还能学到构图、光影等技巧。</div>
+  </div>
+
+  <h3>3.3 特殊场景AI应答抽查 <span class="badge">复杂/长尾用户输入</span></h3>
+  <div class="pair-card quality-good">
+    <div class="pair-input">
+      输入："领不到[憨笑] 说我的手机号已经存在"
+      <span class="quality-label good">优秀</span>
+    </div>
+    <div class="pair-output">明白了，手机号提示已存在确实会让人着急呢。同学之前可能已经领过课程啦，你可以点击这个小程序看回放：#小程序://兴趣岛Plus/P19OoDFgpobIuZj。
+[!下一条]
+也可以试试这个新的摄影课程链接：https://s.xingqudao.net/SOYe9Vhk，用另一个手机号领取试试。有问题随时跟我说！</div>
+  </div>
+
+  <div class="pair-card quality-good">
+    <div class="pair-input">
+      输入："不懂领，你直接压缩发给我吧！"
+      <span class="quality-label good">优秀</span>
+    </div>
+    <div class="pair-output">明白了同学，您可能觉得点击链接领取有点复杂对吧？其实很简单的，腾讯为了安全会有提醒，您直接点"继续访问"就行~
+[!下一条]
+我再发一次链接：https://s.xingqudao.net/SOYdfwxh，点击后输手机号加老师，马上就能领取了。有不明白的随时跟我说！</div>
+  </div>
+
+  <div class="pair-card quality-good">
+    <div class="pair-input">
+      输入："每张照片不能放大吗？"
+      <span class="quality-label good">优秀</span>
+    </div>
+    <div class="pair-output">姐姐，照片放大的问题确实很常见，刚开始可能没掌握技巧呢~其实手机拍照时对焦清晰、分辨率调对，照片是可以放大查看的。
+[!下一条]
+咱们课程里会教拍摄时的清晰度设置和后期放大技巧，你先领取学习笔记看看基础设置：https://t.qianliao.tv/SOYadrkw</div>
+  </div>
+
+  <div class="pair-card quality-ok">
+    <div class="pair-input">
+      输入："我已付费了当然要学"
+      <span class="quality-label ok">需关注</span>
+    </div>
+    <div class="pair-output">同学，看来您对学习很上心，付费后肯定想好好学对吧~
+[!下一条]
+咱们这个【5天手机摄影体验课】及配套的【学习笔记】是免费的福利，你可以先加入体验一下，点击链接就能领取：https://s.xingqudao.net/SOYdfwxh</div>
+    <div style="font-size:11px;color:#E65100;margin-top:6px;padding:0 4px;">注意：用户说"已付费"，AI回复"体验课是免费的"，可能引起用户困惑。建议增加已付费用户的差异化话术。</div>
+  </div>
+
+  <h3>3.4 AI应答质量小结</h3>
+  <div class="callout green">
+    <strong>优点：</strong><br>
+    1. 资料领取场景（资料/领资料/笔记/领取笔记）应答质量较高，三要素完整（笔记链接+课程链接+班主任引导）<br>
+    2. 特殊场景应答灵活，能理解用户语境并给出针对性回复<br>
+    3. 话术风格亲切自然，有人设感（"姐姐""同学""咱们"）<br><br>
+    <strong>问题：</strong><br>
+    1. 寒暄场景（你好/老师好/您好）缺少转化引导，大量回复仅为打招呼<br>
+    2. 应答过于分散（3568种），缺乏标准化模板，质量波动大<br>
+    3. 已付费用户无差异化话术，可能导致用户不满<br>
+    4. 部分应答存在引导措辞不一致（不同链接域名混用）
+  </div>
+</div>
+
+<!-- 四、人工介入 -->
+<div class="section" id="s4">
+  <h2>四、人工介入用户输入分析 <span class="badge">658条 / 366种</span></h2>
+  <table>
+    <tr><th>#</th><th>频次</th><th>用户输入</th><th>意图判断</th></tr>
+    <tr><td><span class="rank gold">1</span></td><td>122</td><td>（空输入/表情等）</td><td>系统触发/被动响应</td></tr>
+    <tr><td><span class="rank silver">2</span></td><td>25</td><td>资料</td><td>领取资料</td></tr>
+    <tr><td><span class="rank bronze">3</span></td><td>21</td><td>领取</td><td>领取课程/资料</td></tr>
+    <tr><td>4</td><td>17</td><td>笔记</td><td>领取笔记</td></tr>
+    <tr><td>5</td><td>15</td><td>1</td><td>测试/误触</td></tr>
+    <tr><td>6</td><td>13</td><td>领</td><td>领取课程</td></tr>
+    <tr><td>7</td><td>13</td><td>领课</td><td>领取课程</td></tr>
+    <tr><td>8</td><td>10</td><td>课程</td><td>课程咨询</td></tr>
+    <tr><td>9</td><td>8</td><td>报名</td><td>报名意向</td></tr>
+    <tr><td>10</td><td>8</td><td>？</td><td>困惑/试探</td></tr>
+    <tr><td>11</td><td>7</td><td>领课程</td><td>领取课程</td></tr>
+    <tr><td>12</td><td>6</td><td>免费领取</td><td>免费领取</td></tr>
+    <tr><td>13</td><td>5</td><td>怎么领</td><td>操作指引</td></tr>
+    <tr><td>14</td><td>4</td><td>免米领取</td><td>免费领取（谐音）</td></tr>
+    <tr><td>15</td><td>4</td><td>苹果</td><td>手机品牌咨询</td></tr>
+    <tr><td>16</td><td>3</td><td>回放</td><td>课程回放需求</td></tr>
+    <tr><td>17</td><td>3</td><td>华为手机</td><td>手机品牌咨询</td></tr>
+    <tr><td>18</td><td>3</td><td>免费报名领取</td><td>报名+领取</td></tr>
+    <tr><td>19</td><td>3</td><td>怎么领取</td><td>操作指引</td></tr>
+    <tr><td>20</td><td>2</td><td>没领到</td><td>领取失败</td></tr>
+  </table>
+  <div class="callout green">
+    <strong>人工介入意图分布：</strong><br>
+    - 领取类（资料/领取/笔记/领课/领课程/免费领取）：约 <strong>40%</strong>，核心转化意图<br>
+    - 手机品牌类（苹果/华为/Oppo/荣耀）：约 <strong>4%</strong>，设备适配咨询<br>
+    - 操作指引类（怎么领/怎么领取）：约 <strong>3%</strong>，流程不清晰<br>
+    - 异常反馈类（没领到/没有领到/没收到）：少量，领取失败<br>
+    - 报名意向类（报名/免费报名领取）：少量，有转化意向
+  </div>
+</div>
+
+<!-- 五、优化建议 -->
+<div class="section" id="s5">
+  <h2>五、综合优化建议</h2>
+
+  <div class="suggestion">
+    <div class="num">1</div>
+    <div class="text">
+      <div class="title">修复39个空输出账号，优先排查6个严重账号</div>
+      <div class="desc">
+        TOP6账号（XiaoTingLaoShi3、XiaoYeLaoShi01、LuLuLaoShi2、YinYinLaoShi2、XiaoWangLaoShi、XiaoMingLaoShi）每个都有400+条空输出，合计2,404条，占全部空输出的47.6%。<br>
+        <strong>行动：</strong>检查这6个账号的AI工作流配置、API调用成功率、意图识别覆盖率。
+      </div>
+    </div>
+  </div>
+
+  <div class="suggestion">
+    <div class="num">2</div>
+    <div class="text">
+      <div class="title">解决"资料/领资料/笔记"等核心意图的空输出问题</div>
+      <div class="desc">
+        "资料"(117次)、"领资料"(78次)、"笔记"(76次)、"领笔记"(25次)、"领取资料"(18次) 在空输出场景中共计<strong>314条</strong>，这些都是明确的转化意图。<br>
+        <strong>行动：</strong>确保这些关键词100%命中AI应答规则，不应进入"无回复"状态。
+      </div>
+    </div>
+  </div>
+
+  <div class="suggestion">
+    <div class="num">3</div>
+    <div class="text">
+      <div class="title">优化寒暄场景（你好/老师好/您好）的应答策略</div>
+      <div class="desc">
+        打招呼场景高频触发但大量回复仅寒暄，未推进转化目标。<br>
+        <strong>行动：</strong>统一寒暄场景的标准模板，要求包含：①亲切回应 + ②课程/笔记引导 + ③互动邀请。减少纯寒暄无引导的回复。
+      </div>
+    </div>
+  </div>
+
+  <div class="suggestion">
+    <div class="num">4</div>
+    <div class="text">
+      <div class="title">AI无法识别时，拉起人工介入，不做兜底应答</div>
+      <div class="desc">
+        遇到AI无法应答的场景，<strong>不能设置兜底话术让用户以为是AI在回复</strong>，应当直接拉起人工介入，确保用户对接到真人客服。<br>
+        <strong>行动：</strong>在AI工作流中设置"无法识别"触发人工转接，而非静默无响应或发送固定话术。目标是让用户感知到的是真人服务，不是机器人客服。
+      </div>
+    </div>
+  </div>
+
+  <div class="suggestion">
+    <div class="num">5</div>
+    <div class="text">
+      <div class="title">建立标准化话术模板库，降低应答变异度</div>
+      <div class="desc">
+        当前AI应答3,568种不同内容（94.4%不重复），质量波动大。<br>
+        <strong>行动：</strong>按场景分类建立标准话术模板（资料领取/课程引导/寒暄互动/异常处理/付费用户），在模板框架内允许AI微调措辞，但核心信息（链接/引导话术）保持一致。同时为已付费用户建立差异化话术，避免"已付费但被推荐免费课"的尴尬。
+      </div>
+    </div>
+  </div>
+
+  <div class="suggestion">
+    <div class="num">6</div>
+    <div class="text">
+      <div class="title">将高频人工介入意图沉淀为AI应答SOP</div>
+      <div class="desc">
+        "资料"(25次)、"领取"(21次)、"笔记"(17次) 是人工介入TOP3，这些场景AI有效应答时质量已合格。<br>
+        <strong>行动：</strong>确保这些意图在所有账号上都能命中AI应答规则，减少不必要的人工介入，预计可将人工介入率从6.9%进一步降低。
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+function copyText(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const text = el.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btns = el.closest('.pair-card').querySelectorAll('.copy-btn');
+    btns.forEach(b => { b.textContent = '已复制'; setTimeout(() => b.textContent = '复制', 1500); });
+  });
+}
+</script>
+</body>
+</html>
